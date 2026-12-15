@@ -1,3 +1,9 @@
+import Session from '../models/Session.js';
+import {
+  activeSession,
+  bearerToken,
+  sessionFilter,
+} from '../middleware/authMiddleware.js';
 import User from '../models/User.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
@@ -23,7 +29,6 @@ export const register = async (req, res) => {
       parent_folder_id: null,
       home_id: process.env.HOME,
     });
-    console.log(req.body);
     res.status(201).json({ message: 'User registered successfully.' });
   } catch (err) {
     console.error(err);
@@ -45,27 +50,18 @@ export const login = async (req, res) => {
       return res.status(401).json({ error: 'Wrong Password' });
     }
 
-    const accessToken = jwt.sign(
-      { userId: user._id },
-      process.env.JWT_ACCESS_SECRET,
-      {
-        expiresIn: '10m', // Increased to 1h for better usability
-      }
-    );
-
-    // creating refresh Token so that auth is persisted for a longer time,
-    // and is safer than increasing expriresIn
+    const session = new Session({
+      user: user._id,
+      expiresAt: new Date(Date.now() + lifetime),
+    });
+    const accessToken = issueAccessToken(session);
     const refreshToken = jwt.sign(
-      { userId: user._id },
+      { userId: user._id, sid: session._id },
       process.env.JWT_REFRESH_SECRET,
       { expiresIn: '30d' }
     );
-    res.cookie('jwt', refreshToken, {
-      httpOnly: true,
-      sameSite: 'None',
-      secure: process.env.NODE_ENV === 'production', // true for https in production
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
+    await session.save();
+    res.cookie('jwt', refreshToken, { ...cookieOptions(), maxAge: lifetime });
 
     res.status(201).json({ accessToken });
   } catch (err) {
@@ -74,27 +70,41 @@ export const login = async (req, res) => {
   }
 };
 
-export const refresh = (req, res) => {
-  if (req.cookies?.jwt) {
-    const refreshToken = req.cookies.jwt;
+const lifetime = 30 * 24 * 60 * 60 * 1000;
 
-    jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET, (err, decoded) => {
-      if (err) {
-        return res.status(406).json({ message: 'Unauthorized' });
-      } else {
-        const accessToken = jwt.sign(
-          {
-            userId: decoded.userId,
-          },
-          process.env.JWT_ACCESS_SECRET,
-          {
-            expiresIn: '10m',
-          }
-        );
-        return res.status(200).json({ accessToken });
-      }
-    });
-  } else {
-    return res.status(406).json({ message: 'Unauthorized' });
-  }
+function cookieOptions() {
+  const secure = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure,
+    sameSite: secure ? 'none' : 'lax',
+    path: '/',
+  };
+}
+
+function issueAccessToken(session) {
+  return jwt.sign(
+    { userId: session.user, sid: session._id },
+    process.env.JWT_ACCESS_SECRET,
+    { expiresIn: '10m' }
+  );
+}
+
+export const refresh = async (req, res) => {
+  const session = await activeSession(
+    req.cookies.jwt,
+    process.env.JWT_REFRESH_SECRET
+  );
+  if (!session) return res.status(401).json({ message: 'Unauthorized' });
+  res.json({ accessToken: issueAccessToken(session) });
+};
+
+export const logout = async (req, res) => {
+  const filters = [
+    sessionFilter(req.cookies.jwt, process.env.JWT_REFRESH_SECRET),
+    sessionFilter(bearerToken(req), process.env.JWT_ACCESS_SECRET),
+  ].filter(Boolean);
+  if (filters.length) await Session.deleteMany({ $or: filters });
+  res.clearCookie('jwt', cookieOptions());
+  res.sendStatus(204);
 };

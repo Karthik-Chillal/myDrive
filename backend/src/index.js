@@ -12,7 +12,9 @@ import searchRouter from './routes/searchRoutes.js';
 const app = express();
 app.use(
   cors({
-    origin: [process.env.CLIENT_URL, 'http://localhost:5173'],
+    origin:
+      process.env.CLIENT_URL ||
+      (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173'),
     credentials: true,
   })
 );

@@ -1,3 +1,4 @@
+import api from '../services/api';
 import { useAuthStore } from '../../zustand/store';
 import { useNavigate } from 'react-router-dom';
 import './LogoutButton.css';
@@ -6,11 +7,14 @@ const LogoutButton = () => {
   const navigate = useNavigate();
   const clearToken = useAuthStore((state) => state.clearToken);
 
-  const handleLogout = () => {
-    // Clear token from Zustand (which also updates persisted storage)
-    clearToken();
-    // Redirect to the Login page (root path '/')
-    navigate('/');
+  const handleLogout = async () => {
+    try {
+      await api.post('/auth/logout');
+      clearToken();
+      navigate('/login', { replace: true });
+    } catch {
+      window.alert('Could not confirm sign-out. Please try again.');
+    }
   };
 
   return (

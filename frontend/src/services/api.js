@@ -18,6 +18,10 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const token = useAuthStore.getState().token;
+    if (!token || originalRequest?.url === '/auth/logout') {
+      return Promise.reject(error);
+    }
 
     if (
       error.response?.status === 401 &&
@@ -36,6 +40,8 @@ api.interceptors.response.use(
           { withCredentials: true }
         );
 
+        const currentToken = useAuthStore.getState().token;
+        if (currentToken !== token) return Promise.reject(error);
         const newAccessToken = response.data.accessToken;
         
         useAuthStore.getState().setToken(newAccessToken);
@@ -44,6 +50,7 @@ api.interceptors.response.use(
         
         return api(originalRequest);
       } catch (refreshError) {
+        if (useAuthStore.getState().token !== token) return Promise.reject(refreshError);
         useAuthStore.getState().clearToken();
         localStorage.removeItem('auth-store');
         window.location.href = '/login';
