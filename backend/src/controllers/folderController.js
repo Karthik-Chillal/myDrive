@@ -10,7 +10,7 @@ export const createFolder = async (req, res) => {
     const newFolder = await Folders.create({
       folder_name: folderName,
       user: user,
-      parent_folder_id: new mongoose.Types.ObjectId(req.params.id),
+      parent_folder_id: req.folder._id,
     });
     await newFolder.save();
     return res.status(201).json({ message: 'folder created successfully' });
@@ -45,14 +45,13 @@ export const createHomeFolders = async (req, res) => {
 };
 
 export const getFolders = async (req, res) => {
-  const currentDirectory = req.params.id;
   try {
     const folders = await Folders.find({
-      parent_folder_id: new mongoose.Types.ObjectId(currentDirectory),
+      parent_folder_id: req.folder._id,
       user: req.userId,
     });
     const files = await Files.find({
-      parent_folder_id: new mongoose.Types.ObjectId(currentDirectory),
+      parent_folder_id: req.folder._id,
       user: req.userId,
     });
     return res.status(200).json({ folders, files });
@@ -91,11 +90,7 @@ export const getHomeFolder = async (req, res) => {
 
 export const deleteFolder = async (req, res) => {
   try {
-    const folderId = req.params.id;
-    const folder = await Folders.findOne({ _id: folderId, user: req.userId });
-    if (!folder) {
-      return res.status(404).json({ error: 'Folder not found' });
-    }
+    const folder = req.folder;
     await folder.deleteOne();
     console.log('after');
     return res.status(200).json({ message: 'successful' });
@@ -106,15 +101,11 @@ export const deleteFolder = async (req, res) => {
 
 export const renameFolder = async (req, res) => {
   try {
-    const folderId = req.params.id;
     const folderName = req.body.folder_name;
     if (!folderName) {
       return res.status(400).json({ error: 'Folder name is required' });
     }
-    const folder = await Folders.findOne({ _id: folderId, user: req.userId });
-    if (!folder) {
-      return res.status(404).json({ error: 'Folder not found' });
-    }
+    const folder = req.folder;
     folder.folder_name = folderName;
     await folder.save();
     return res.status(200).json({ message: 'successful' });

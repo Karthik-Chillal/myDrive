@@ -1,3 +1,4 @@
+import { requireUploadFolder } from '../middleware/folderAccess.js';
 import { Router } from 'express';
 import {
   deleteFile,
@@ -11,6 +12,7 @@ const fileRouter = Router();
 fileRouter.post(
   '/:id/upload',
   verifyToken,
+  requireUploadFolder,
   fileUpload({ limits: { fileSize: 1 * 1024 * 1024 * 1024 } }),
   uploadFile
 );

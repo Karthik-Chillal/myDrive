@@ -2,7 +2,6 @@ import Files from '../models/Files.js';
 import path from 'node:path';
 import { unlink } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
-import Folders from '../models/Folders.js';
 import supabase from '../config/supabase.js';
 
 export const uploadFile = async (req, res) => {
@@ -15,20 +14,6 @@ export const uploadFile = async (req, res) => {
       ? req.files.ufile
       : [req.files.ufile];
 
-    const uploadFilePath = req.url;
-    console.log(uploadFilePath);
-    let parentFolderId = req.params.id;
-    if (parentFolderId === 'home') {
-      const homeFolder = await Folders.findOne({
-        user: req.userId,
-        home_id: process.env.HOME,
-      });
-      if (!homeFolder) {
-        return res.status(400).json({ error: 'Home folder not found' });
-      }
-      parentFolderId = homeFolder._id;
-    }
-
     const uploadsDir = path.join(process.cwd(), 'uploads');
     await mkdir(uploadsDir, { recursive: true });
 
@@ -38,7 +23,7 @@ export const uploadFile = async (req, res) => {
       const new_file = await Files.create({
         file_name: file.name,
         user: req.userId,
-        parent_folder_id: parentFolderId,
+        parent_folder_id: req.folder._id,
         server_path: null,
         size: file.size,
         mimetype: file.mimetype,

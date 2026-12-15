@@ -1,3 +1,4 @@
+import { requireOwnedFolder } from '../middleware/folderAccess.js';
 import express from 'express';
 import verifyToken from '../middleware/authMiddleware.js';
 import {
@@ -13,9 +14,14 @@ folderRouter.get('/home', verifyToken, (req, res) => {
   res.send('home page');
 });
 folderRouter.get('/', verifyToken, getHomeFolder);
-folderRouter.get('/:id', verifyToken, getFolders);
+folderRouter.get('/:id', verifyToken, requireOwnedFolder, getFolders);
 folderRouter.post('/create', verifyToken, createHomeFolders);
-folderRouter.post('/:id/create', verifyToken, createFolder);
-folderRouter.delete('/:id/delete', verifyToken, deleteFolder);
-folderRouter.put('/:id/rename', verifyToken, renameFolder);
+folderRouter.post('/:id/create', verifyToken, requireOwnedFolder, createFolder);
+folderRouter.delete(
+  '/:id/delete',
+  verifyToken,
+  requireOwnedFolder,
+  deleteFolder
+);
+folderRouter.put('/:id/rename', verifyToken, requireOwnedFolder, renameFolder);
 export default folderRouter;
