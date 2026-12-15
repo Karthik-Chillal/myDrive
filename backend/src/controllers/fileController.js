@@ -1,7 +1,5 @@
 import Files from '../models/Files.js';
 import path from 'node:path';
-import { unlink } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
 import supabase from '../config/supabase.js';
 
 export const uploadFile = async (req, res) => {
@@ -14,42 +12,56 @@ export const uploadFile = async (req, res) => {
       ? req.files.ufile
       : [req.files.ufile];
 
-    const uploadsDir = path.join(process.cwd(), 'uploads');
-    await mkdir(uploadsDir, { recursive: true });
-
     const savedFiles = [];
 
     for (const file of uploadedFiles) {
-      const new_file = await Files.create({
+      const newFile = new Files({
         file_name: file.name,
         user: req.userId,
         parent_folder_id: req.folder._id,
-        server_path: null,
         size: file.size,
         mimetype: file.mimetype,
       });
 
-      // Determine file extension from original filename
-      const ext = path.extname(file.name) || '';
-      const storagePath = `users/${req.userId}/${new_file._id}${ext}`;
-      const { data, error } = await supabase.storage
-        .from('myDrive')
-        .upload(storagePath, file.data, {
+      const storagePath = `users/${req.userId}/${newFile._id}${path.extname(file.name)}`;
+      newFile.server_path = storagePath;
+      await newFile.validate();
+
+      const bucket = supabase.storage.from('myDrive');
+      try {
+        const { error } = await bucket.upload(storagePath, file.data, {
           contentType: file.mimetype,
           upsert: false,
         });
+        if (error) throw error;
+      } catch (error) {
+        console.error('Storage upload failed', error);
+        return res.status(502).json({ error: 'File upload failed' });
+      }
 
-      new_file.server_path = storagePath;
-      await new_file.save();
-      savedFiles.push(new_file);
+      try {
+        await newFile.save();
+      } catch (dbError) {
+        try {
+          const { error } = await bucket.remove([storagePath]);
+          if (error) throw error;
+        } catch (cleanupError) {
+          console.error('Storage cleanup failed', storagePath, cleanupError);
+        }
+        throw dbError;
+      }
+      savedFiles.push(newFile);
     }
 
     return res
       .status(201)
       .json({ message: 'Files upload successful', files: savedFiles });
   } catch (err) {
-    console.log(err);
-    return res.status(500).json({ error: err.message || err });
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({ error: 'Invalid file metadata' });
+    }
+    console.error('File upload failed', err);
+    return res.status(500).json({ error: 'File upload failed' });
   }
 };
 
