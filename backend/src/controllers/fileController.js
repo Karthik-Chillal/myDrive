@@ -3,64 +3,19 @@ import {
   removeStoredFile,
 } from '../services/storageService.js';
 import Files from '../models/Files.js';
-import path from 'node:path';
+import { streamUpload, UploadError } from '../services/streamUpload.js';
 import supabase from '../config/supabase.js';
 
 export const uploadFile = async (req, res) => {
   try {
-    if (!req.files || Object.keys(req.files).length == 0 || !req.files.ufile) {
-      return res.status(400).json({ message: 'No files uploaded.' });
-    }
-
-    const uploadedFiles = Array.isArray(req.files.ufile)
-      ? req.files.ufile
-      : [req.files.ufile];
-
-    const savedFiles = [];
-
-    for (const file of uploadedFiles) {
-      const newFile = new Files({
-        file_name: file.name,
-        user: req.userId,
-        parent_folder_id: req.folder._id,
-        size: file.size,
-        mimetype: file.mimetype,
-      });
-
-      const storagePath = `users/${req.userId}/${newFile._id}${path.extname(file.name)}`;
-      newFile.server_path = storagePath;
-      await newFile.validate();
-
-      const bucket = supabase.storage.from('myDrive');
-      try {
-        const { error } = await bucket.upload(storagePath, file.data, {
-          contentType: file.mimetype,
-          upsert: false,
-        });
-        if (error) throw error;
-      } catch (error) {
-        console.error('Storage upload failed', error);
-        return res.status(502).json({ error: 'File upload failed' });
-      }
-
-      try {
-        await newFile.save();
-      } catch (dbError) {
-        try {
-          const { error } = await bucket.remove([storagePath]);
-          if (error) throw error;
-        } catch (cleanupError) {
-          console.error('Storage cleanup failed', storagePath, cleanupError);
-        }
-        throw dbError;
-      }
-      savedFiles.push(newFile);
-    }
-
+    const savedFiles = await streamUpload(req);
     return res
       .status(201)
       .json({ message: 'Files upload successful', files: savedFiles });
   } catch (err) {
+    if (err instanceof UploadError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     if (err.name === 'ValidationError') {
       return res.status(400).json({ error: 'Invalid file metadata' });
     }

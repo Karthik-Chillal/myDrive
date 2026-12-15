@@ -6,7 +6,12 @@ import { app } from '../src/index.js';
 import Folders from '../src/models/Folders.js';
 import Files from '../src/models/Files.js';
 
-const upload = vi.hoisted(() => vi.fn().mockResolvedValue({ error: null }));
+const upload = vi.hoisted(() =>
+  vi.fn(async (key, body) => {
+    for await (const chunk of body) void chunk;
+    return { error: null };
+  })
+);
 const remove = vi.hoisted(() => vi.fn().mockResolvedValue({ error: null }));
 vi.mock('../src/config/supabase.js', () => ({
   default: { storage: { from: () => ({ upload, remove }) } },
