@@ -1,3 +1,4 @@
+import { uploadLimiter } from '../middleware/rateLimiter.js';
 import { requireUploadFolder } from '../middleware/folderAccess.js';
 import { Router } from 'express';
 import {
@@ -12,6 +13,7 @@ const fileRouter = Router();
 fileRouter.post(
   '/:id/upload',
   verifyToken,
+  uploadLimiter,
   requireUploadFolder,
   fileUpload({ limits: { fileSize: 1 * 1024 * 1024 * 1024 } }),
   uploadFile

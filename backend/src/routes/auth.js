@@ -1,3 +1,8 @@
+import {
+  loginLimiter,
+  registrationLimiter,
+  refreshLimiter,
+} from '../middleware/rateLimiter.js';
 import express from 'express';
 import {
   register,
@@ -8,8 +13,8 @@ import {
 
 const authRouter = express.Router();
 
-authRouter.post('/register', register);
-authRouter.post('/login', login);
-authRouter.post('/refresh', refresh);
+authRouter.post('/register', registrationLimiter, register);
+authRouter.post('/login', loginLimiter, login);
+authRouter.post('/refresh', refreshLimiter, refresh);
 authRouter.post('/logout', logout);
 export default authRouter;
