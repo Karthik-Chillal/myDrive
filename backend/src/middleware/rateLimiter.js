@@ -21,5 +21,5 @@ export const loginLimiter = limiter(5, 15 * minute, {
 });
 export const registrationLimiter = limiter(5, 60 * minute);
 export const refreshLimiter = limiter(30, 15 * minute);
-export const uploadLimiter = limiter(20, 10 * minute, byUser);
+export const uploadLimiter = limiter(60, minute, byUser);
 export const searchLimiter = limiter(60, minute, byUser);

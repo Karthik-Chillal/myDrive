@@ -17,7 +17,7 @@ it.each([
   ['login', loginLimiter, 5, 900],
   ['registration', registrationLimiter, 5, 3600],
   ['refresh', refreshLimiter, 30, 900],
-  ['upload', uploadLimiter, 20, 600],
+  ['upload', uploadLimiter, 60, 60],
   ['search', searchLimiter, 60, 60],
 ])(
   '%s enforces the quota and resets after its window',

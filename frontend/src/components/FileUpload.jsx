@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { limitUpload } from '../services/uploadQueue';
 import api from '../services/api';
 import { FileUpload as UIFileUpload } from '@/components/application/file-upload/file-upload-base';
 
@@ -16,6 +17,7 @@ const FileUpload = (props) => {
       file,
       progress: 0,
       failed: false,
+      controller: new AbortController(),
     }));
 
     setUploadingFiles((prev) => [...prev, ...newUploads]);
@@ -24,13 +26,14 @@ const FileUpload = (props) => {
       ? `/files/${parentFolderId}/upload`
       : '/files/home/upload';
 
-    // Create an array of upload promises to run concurrently
-    const uploadPromises = newUploads.map(async (uploadItem) => {
+    const uploadOne = async (uploadItem) => {
+      if (uploadItem.controller.signal.aborted) return;
       const formData = new FormData();
       formData.append('ufile', uploadItem.file);
 
       try {
         await api.post(uploadUrl, formData, {
+          signal: uploadItem.controller.signal,
           headers: {
             'Content-Type': 'multipart/form-data',
           },
@@ -57,6 +60,7 @@ const FileUpload = (props) => {
           );
         }, 2000);
       } catch (error) {
+        if (uploadItem.controller.signal.aborted) return;
         console.error(
           'Error uploading file:',
           error.response?.data || error.message
@@ -67,10 +71,9 @@ const FileUpload = (props) => {
           )
         );
       }
-    });
+    };
 
-    // Wait for all uploads to finish
-    await Promise.all(uploadPromises);
+    await Promise.all(newUploads.map((item) => limitUpload(uploadOne, item)));
 
     try {
       let fetchedFiles;
@@ -88,6 +91,7 @@ const FileUpload = (props) => {
   };
 
   const removeUpload = (id) => {
+    uploadingFiles.find((item) => item.id === id)?.controller.abort();
     setUploadingFiles((prev) => prev.filter((item) => item.id !== id));
   };
 
