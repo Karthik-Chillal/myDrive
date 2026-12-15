@@ -1,3 +1,4 @@
+import { StorageDeletionError } from '../services/storageService.js';
 import Folders from '../models/Folders.js';
 import mongoose from 'mongoose';
 import 'dotenv/config';
@@ -92,10 +93,12 @@ export const deleteFolder = async (req, res) => {
   try {
     const folder = req.folder;
     await folder.deleteOne();
-    console.log('after');
     return res.status(200).json({ message: 'successful' });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    if (err instanceof StorageDeletionError) {
+      return res.status(502).json({ error: err.message });
+    }
+    return res.status(500).json({ error: 'Deletion failed' });
   }
 };
 

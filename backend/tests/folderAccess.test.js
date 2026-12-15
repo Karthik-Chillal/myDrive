@@ -7,8 +7,9 @@ import Folders from '../src/models/Folders.js';
 import Files from '../src/models/Files.js';
 
 const upload = vi.hoisted(() => vi.fn().mockResolvedValue({ error: null }));
+const remove = vi.hoisted(() => vi.fn().mockResolvedValue({ error: null }));
 vi.mock('../src/config/supabase.js', () => ({
-  default: { storage: { from: () => ({ upload }) } },
+  default: { storage: { from: () => ({ upload, remove }) } },
 }));
 
 const uri = process.env.TEST_MONGO_URI;
@@ -88,3 +89,42 @@ it.skipIf(!uri)('restricts folder operations to the owner', async () => {
   expect(result.body.files).toHaveLength(1);
   expect(upload).toHaveBeenCalledTimes(2);
 });
+
+it.skipIf(!uri)(
+  'keeps failed deletions retryable for files and nested folders',
+  async () => {
+    const owner = await login('deletionowner');
+    await owner
+      .post('/folders/create')
+      .send({ folder_name: 'outer' })
+      .expect(200);
+    const outer = await Folders.findOne({ folder_name: 'outer' });
+    await owner
+      .post('/folders/' + outer.id + '/create')
+      .send({ folder_name: 'inner' })
+      .expect(201);
+    const inner = await Folders.findOne({ parent_folder_id: outer.id });
+    const result = await owner
+      .post('/files/' + inner.id + '/upload')
+      .attach('ufile', Buffer.from('test'), 'test.txt')
+      .expect(201);
+    const file = result.body.files[0];
+    const fileUrl = '/files/' + file._id + '/delete';
+    const folderUrl = '/folders/' + outer.id + '/delete';
+
+    remove.mockResolvedValueOnce({ error: new Error('storage failure') });
+    await owner.delete(fileUrl).expect(502);
+    expect(await Files.exists({ _id: file._id })).toBeTruthy();
+    remove.mockRejectedValueOnce(new Error('network failure'));
+    await owner.delete(folderUrl).expect(502);
+    expect(await Files.exists({ _id: file._id })).toBeTruthy();
+    expect(await Folders.exists({ _id: inner.id })).toBeTruthy();
+    expect(await Folders.exists({ _id: outer.id })).toBeTruthy();
+
+    await owner.delete(folderUrl).expect(200);
+    expect(remove).toHaveBeenLastCalledWith([file.server_path]);
+    expect(await Files.exists({ _id: file._id })).toBeNull();
+    expect(await Folders.exists({ _id: inner.id })).toBeNull();
+    expect(await Folders.exists({ _id: outer.id })).toBeNull();
+  }
+);

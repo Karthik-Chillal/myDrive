@@ -1,3 +1,7 @@
+import {
+  StorageDeletionError,
+  removeStoredFile,
+} from '../services/storageService.js';
 import Files from '../models/Files.js';
 import path from 'node:path';
 import supabase from '../config/supabase.js';
@@ -74,16 +78,13 @@ export const deleteFile = async (req, res) => {
     if (!file) {
       return res.status(404).json({ error: 'File not found' });
     }
-    console.log(file.server_path);
-    if (file.server_path) {
-      const { data, error } = await supabase.storage
-        .from('myDrive')
-        .remove([file.server_path]);
-    }
-    await file.deleteOne();
+    await removeStoredFile(file);
     return res.status(200).json({ message: 'deletion successful' });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    if (err instanceof StorageDeletionError) {
+      return res.status(502).json({ error: err.message });
+    }
+    return res.status(500).json({ error: 'Deletion failed' });
   }
 };
 

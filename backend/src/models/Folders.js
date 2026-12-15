@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
-import { unlink } from 'node:fs';
+import Files from './Files.js';
+import { removeStoredFile } from '../services/storageService.js';
 const foldersSchema = new mongoose.Schema({
   folder_name: { type: String, required: true },
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -11,33 +12,15 @@ const foldersSchema = new mongoose.Schema({
 foldersSchema.pre(
   'deleteOne',
   { document: true, query: false },
-  async function (next) {
-    try {
-      const deleteFolderId = this._id;
-      const userId = this.user;
-      const Files = mongoose.model('Files');
-      const Folders = this.constructor;
-      const childFolders = await Folders.find({
-        user: userId,
-        parent_folder_id: deleteFolderId,
-      });
-      for (const child of childFolders) {
-        await child.deleteOne();
-      }
-      const files = await Files.find({
-        user: userId,
-        parent_folder_id: deleteFolderId,
-      });
-      for (const file of files) {
-        unlink(file.server_path, (err) => {
-          if (err) throw err;
-          console.log('deletion successful from /uploads');
-        });
-        await file.deleteOne();
-      }
-      console.log('hello');
-    } catch (err) {
-      next(err);
+  async function () {
+    const filter = { user: this.user, parent_folder_id: this._id };
+    const children = await this.constructor.find(filter);
+    for (const child of children) {
+      await child.deleteOne();
+    }
+    const files = await Files.find(filter);
+    for (const file of files) {
+      await removeStoredFile(file);
     }
   }
 );
