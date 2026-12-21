@@ -97,7 +97,7 @@ const Folders = () => {
     }
   };
 
-  const handleDownloadFile = async (id, filename) => {
+  const handleDownloadFile = async (id) => {
     setLoading(true);
     try {
       const response = await api.get(`/files/${id}/download`);
@@ -134,9 +134,16 @@ const Folders = () => {
   return (
     <div className="flex flex-col gap-8 w-full max-w-7xl mx-auto">
       <div className="flex justify-between items-center w-full relative z-50">
-        <BackButton />
+        {folderId ? (
+          <BackButton />
+        ) : (
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            Home
+          </h1>
+        )}
         <div className="relative">
           <button
+            aria-expanded={showActions}
             onClick={() => setShowActions(!showActions)}
             className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
           >

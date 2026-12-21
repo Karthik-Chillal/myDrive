@@ -1,18 +1,10 @@
 import Navbar from './Navbar';
-import Sidebar from './Sidebar';
 
-const Layout = ({ children }) => {
+export default function Layout({ children }) {
   return (
-    <div className="grid grid-cols-[240px_1fr] grid-rows-[auto_1fr] min-h-screen bg-gray-50">
-      <div className="col-span-2">
-        <Navbar />
-      </div>
-      <div className="border-r border-gray-200 bg-white">
-        <Sidebar />
-      </div>
-      <main className="p-6 overflow-auto">{children}</main>
+    <div className="min-h-screen bg-slate-50">
+      <Navbar />
+      <main className="px-4 py-7 sm:p-10">{children}</main>
     </div>
   );
-};
-
-export default Layout;
+}

@@ -1,22 +1,20 @@
+import { Link } from 'react-router-dom';
+import Brand from './Brand';
 import LogoutButton from './LogoutButton';
 import Searchbar from './Searchbar';
-const Navbar = () => {
-  return (
-    <nav className="w-full bg-blue-200 border-b border-gray-200 shadow-sm flex justify-between items-center transition-all duration-300 p-5">
-      <div className="flex items-center gap-2 cursor-pointer select-none">
-        <div className="text-5xl font-extrabold tracking-tight">
-          <span className="text-green-500 ">my</span>
-          <span className="text-black">Drive</span>
-        </div>
-      </div>
-      <div>
-        <Searchbar></Searchbar>
-      </div>
-      <div className="flex items-center gap-4">
-        <LogoutButton></LogoutButton>
-      </div>
-    </nav>
-  );
-};
 
-export default Navbar;
+export default function Navbar() {
+  return (
+    <header className="relative z-60 border-b border-slate-200 bg-white px-4 sm:px-10">
+      <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 py-4">
+        <Link className="flex" to="/home" aria-label="myDrive home">
+          <Brand />
+        </Link>
+        <div className="order-last w-full md:order-none md:max-w-lg md:flex-1">
+          <Searchbar />
+        </div>
+        <LogoutButton />
+      </nav>
+    </header>
+  );
+}

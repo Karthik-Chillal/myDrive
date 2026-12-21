@@ -47,7 +47,7 @@ const FolderList = ({ folders, handleRename, handleDelete }) => {
           ))}
         </div>
       ) : (
-        <p className="text-gray-500 italic text-sm bg-gray-50 border border-gray-100 p-4 rounded-lg inline-block">
+        <p className="text-slate-500 text-sm bg-white border border-dashed border-slate-300 p-8 rounded-xl text-center">
           No folders yet.
         </p>
       )}

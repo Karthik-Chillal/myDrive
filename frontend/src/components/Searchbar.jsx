@@ -61,7 +61,7 @@ const Searchbar = () => {
     <div className="relative z-50" ref={searchRef}>
       <form
         onSubmit={handleSearch}
-        className="bg-white rounded-lg shadow-sm border border-gray-200 flex items-center px-3 py-2 w-96 relative"
+        className="bg-slate-50 rounded-xl focus-within:ring-2 focus-within:ring-blue-500 border border-gray-200 flex items-center px-3 py-2 w-full relative"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -78,11 +78,12 @@ const Searchbar = () => {
           />
         </svg>
         <input
+          aria-label="Search files and folders"
           placeholder="Search files and folders..."
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="flex-1 outline-none text-sm text-gray-700 bg-transparent w-full"
+          className="min-w-0 flex-1 outline-none text-sm text-gray-700 bg-transparent w-full"
         />
         <button
           type="submit"
@@ -94,7 +95,7 @@ const Searchbar = () => {
       </form>
 
       {isOpen && results.length > 0 && (
-        <div className="absolute top-full left-0 mt-2 w-96 max-h-96 overflow-y-auto bg-white rounded-lg shadow-xl border border-gray-100 flex flex-col py-2 animate-in fade-in zoom-in-95 duration-200">
+        <div className="absolute top-full left-0 mt-2 w-full max-h-96 overflow-y-auto bg-white rounded-lg shadow-xl border border-gray-100 flex flex-col py-2 animate-in fade-in zoom-in-95 duration-200">
           {results.map((result) => (
             <div
               key={result.data._id}
@@ -140,7 +141,7 @@ const Searchbar = () => {
       )}
 
       {isOpen && hasSearched && results.length === 0 && (
-        <div className="absolute top-full left-0 mt-2 w-96 bg-white rounded-lg shadow-xl border border-gray-100 p-6 text-center">
+        <div className="absolute top-full left-0 mt-2 w-full bg-white rounded-lg shadow-xl border border-gray-100 p-6 text-center">
           <p className="text-sm text-gray-500">
             No results found for "{query}"
           </p>
