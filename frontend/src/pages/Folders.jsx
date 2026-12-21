@@ -9,11 +9,15 @@ import FolderList from '../components/FolderList';
 import FileList from '../components/FileList';
 
 const Folders = () => {
+  const { folderId } = useParams();
+  return <FolderContents key={folderId} folderId={folderId} />;
+};
+
+const FolderContents = ({ folderId }) => {
   const { setLoading } = useLoadingStore();
   const [folders, setFolders] = useState([]);
   const [files, setFiles] = useState([]);
   const [showActions, setShowActions] = useState(false);
-  const { folderId } = useParams();
 
   useEffect(() => {
     const fetchFolders = async () => {
@@ -164,19 +168,20 @@ const Folders = () => {
             {showActions ? 'Close Menu' : 'Add New'}
           </button>
 
-          {showActions && (
-            <div className="absolute top-12 right-0 w-125 max-w-[90vw] flex flex-col justify-center items-center gap-4 bg-white p-4 rounded-xl shadow-2xl border border-gray-200 transition-all animate-in fade-in zoom-in-95 duration-200">
-              <FolderCreate
-                setCurrFolders={setFolders}
-                currFolders={folders}
-                parentFolderId={folderId || null}
-              />
-              <FileUpload
-                setCurrFiles={setFiles}
-                parentFolderId={folderId || null}
-              />
-            </div>
-          )}
+          <div
+            hidden={!showActions}
+            className="absolute top-12 right-0 w-112 max-w-[calc(100vw-2rem)] max-h-[60dvh] overflow-y-auto bg-white p-4 rounded-xl shadow-xl border border-gray-200"
+          >
+            <FolderCreate
+              setCurrFolders={setFolders}
+              currFolders={folders}
+              parentFolderId={folderId || null}
+            />
+            <FileUpload
+              setCurrFiles={setFiles}
+              parentFolderId={folderId || null}
+            />
+          </div>
         </div>
       </div>
 
