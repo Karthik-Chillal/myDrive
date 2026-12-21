@@ -19,36 +19,62 @@ const FolderContents = ({ folderId }) => {
   const [files, setFiles] = useState([]);
   const [showActions, setShowActions] = useState(false);
 
-  useEffect(() => {
-    const fetchFolders = async () => {
-      setLoading(true);
-      // If folderId exists, fetch specific folder, else fetch root folders
-      const link = folderId ? `/folders/${folderId}` : '/folders';
-      try {
-        const response = await api.get(link);
-        // The API returns differently based on the endpoint:
-        // /folders -> response.data.contents.folders and .files
-        // /folders/:id -> response.data.folders and .files
-        const currFolders = folderId
-          ? response.data.folders
-          : response.data.contents?.folders;
-        const currFiles = folderId
-          ? response.data.files
-          : response.data.contents?.files;
+  const [loadState, setLoadState] = useState('loading');
+  const [attempt, setAttempt] = useState(0);
 
-        if (currFolders) setFolders(currFolders);
-        if (currFiles) setFiles(currFiles);
-      } catch (error) {
-        console.error(
-          'Error fetching: ',
-          error.response?.data || error.message
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function fetchFolders() {
+      try {
+        const { data } = await api.get(
+          folderId ? `/folders/${folderId}` : '/folders',
+          { signal, timeout: 90000 }
         );
-      } finally {
-        setLoading(false);
+        if (signal.aborted) return;
+        const contents = folderId ? data : data?.contents;
+        if (
+          !Array.isArray(contents?.folders) ||
+          !Array.isArray(contents?.files)
+        ) {
+          throw new Error('Invalid folder response');
+        }
+        setFolders(contents.folders);
+        setFiles(contents.files);
+        setLoadState('ready');
+      } catch {
+        if (!signal.aborted) setLoadState('error');
       }
-    };
+    }
     fetchFolders();
-  }, [folderId, setLoading]);
+    return () => controller.abort();
+  }, [folderId, attempt]);
+
+  if (loadState === 'loading') {
+    return (
+      <p role="status" className="py-12 text-center text-slate-600">
+        Loading files and folders…
+      </p>
+    );
+  }
+  if (loadState === 'error') {
+    return (
+      <div role="alert" className="py-12 text-center">
+        <p className="font-medium text-slate-800">
+          Couldn’t load your files and folders.
+        </p>
+        <button
+          className="mt-4 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+          onClick={() => {
+            setLoadState('loading');
+            setAttempt((value) => value + 1);
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this folder?')) return;
