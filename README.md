@@ -1,7 +1,7 @@
 # myDrive : File Storage Service
 
 > [!WARNING]
-> **The live demo is currently unavailable.** The backend is hosted on Railway, and the deployment is currently inactive due to Railway's paywall/hosting costs. As a result, authentication, file uploads, and other backend-dependent features will not work until the backend is redeployed.
+> **The live demo is currently slow on start.** The backend is hosted on Render, and the deployment is currently slow due to Render's paywall/hosting costs.
 
 [GitHub](https://github.com/Karthik-Chillal/myDrive/)
 
