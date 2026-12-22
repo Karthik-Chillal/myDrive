@@ -6,6 +6,7 @@ export const redis = createClient({
   disableOfflineQueue: true,
   commandOptions: { timeout: 250 },
 });
+redis.on('ready', () => console.log('Redis connected'));
 redis.on('error', () => console.warn('Redis unavailable, using MongoDB'));
 
 export function listingKey(user, folder) {

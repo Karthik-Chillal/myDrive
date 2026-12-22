@@ -12,6 +12,9 @@ import cookieParser from 'cookie-parser';
 import searchRouter from './routes/searchRoutes.js';
 
 const app = express();
+// Trust only the nearest proxy on Render, before applying IP rate limits.
+if (process.env.RENDER === 'true') app.set('trust proxy', 1);
+
 app.use(
   cors({
     origin:
@@ -26,8 +29,11 @@ app.use(cookieParser());
 // Connect to Database
 if (process.env.NODE_ENV !== 'test') {
   connectDB();
-  if (process.env.REDIS_URL)
+  if (process.env.REDIS_URL) {
     redis.connect().catch(() => console.warn('Redis connection failed'));
+  } else {
+    console.log('Redis disabled (REDIS_URL missing), using MongoDB');
+  }
 }
 
 app.use(express.json());
