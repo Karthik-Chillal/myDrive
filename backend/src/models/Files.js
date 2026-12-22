@@ -1,3 +1,4 @@
+import { clearParentCache } from '../config/redis.js';
 import mongoose from 'mongoose';
 
 const filesSchema = new mongoose.Schema({
@@ -21,5 +22,6 @@ const filesSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+filesSchema.plugin(clearParentCache);
 const Files = mongoose.model('Files', filesSchema);
 export default Files;

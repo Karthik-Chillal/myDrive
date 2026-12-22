@@ -1,3 +1,4 @@
+import { redis, listingKey } from '../config/redis.js';
 import { StorageDeletionError } from '../services/storageService.js';
 import Folders from '../models/Folders.js';
 import mongoose from 'mongoose';
@@ -45,48 +46,43 @@ export const createHomeFolders = async (req, res) => {
   }
 };
 
-export const getFolders = async (req, res) => {
-  try {
-    const folders = await Folders.find({
-      parent_folder_id: req.folder._id,
-      user: req.userId,
-    });
-    const files = await Files.find({
-      parent_folder_id: req.folder._id,
-      user: req.userId,
-    });
-    return res.status(200).json({ folders, files });
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-};
-export const getHomeFolder = async (req, res) => {
-  try {
-    console.log('req.userId =', req.userId);
-    const homeFolder = await Folders.findOne({
-      user: new mongoose.Types.ObjectId(req.userId),
-      home_id: process.env.HOME,
-    });
-    if (!homeFolder) {
-      return res.status(400).json({ error: 'no folder present' });
+async function getContents(user, folder) {
+  const key = listingKey(user, folder);
+  if (redis.isReady) {
+    try {
+      const cached = await redis.get(key);
+      if (cached) return JSON.parse(cached);
+    } catch {
+      console.warn('Could not read folder cache');
     }
-    const folders = await Folders.find({
-      user: new mongoose.Types.ObjectId(req.userId),
-      parent_folder_id: homeFolder._id,
-    });
-    const files = await Files.find({
-      user: new mongoose.Types.ObjectId(req.userId),
-      parent_folder_id: homeFolder._id,
-    });
-    const contents = {
-      folders,
-      files,
-    };
-    console.log(contents);
-    return res.status(200).json({ contents });
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
   }
+
+  const filter = { user, parent_folder_id: folder };
+  const folders = await Folders.find(filter);
+  const files = await Files.find(filter);
+  const contents = { folders, files };
+
+  if (redis.isReady) {
+    await redis
+      .set(key, JSON.stringify(contents), { EX: 60 })
+      .catch(() => console.warn('Could not cache folder'));
+  }
+  return contents;
+}
+
+export const getFolders = async (req, res) => {
+  const contents = await getContents(req.userId, req.folder._id);
+  return res.json(contents);
+};
+
+export const getHomeFolder = async (req, res) => {
+  const home = await Folders.findOne({
+    user: req.userId,
+    home_id: process.env.HOME,
+  });
+  if (!home) return res.status(400).json({ error: 'no folder present' });
+  const contents = await getContents(req.userId, home._id);
+  return res.json({ contents });
 };
 
 export const deleteFolder = async (req, res) => {

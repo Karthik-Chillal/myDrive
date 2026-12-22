@@ -1,3 +1,4 @@
+import { clearParentCache } from '../config/redis.js';
 import mongoose from 'mongoose';
 import Files from './Files.js';
 import { removeStoredFile } from '../services/storageService.js';
@@ -25,5 +26,6 @@ foldersSchema.pre(
   }
 );
 
+foldersSchema.plugin(clearParentCache);
 const Folders = mongoose.model('Folders', foldersSchema);
 export default Folders;

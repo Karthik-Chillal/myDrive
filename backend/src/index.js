@@ -1,3 +1,4 @@
+import { redis } from './config/redis.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
 import express from 'express';
 import cors from 'cors';
@@ -25,6 +26,8 @@ app.use(cookieParser());
 // Connect to Database
 if (process.env.NODE_ENV !== 'test') {
   connectDB();
+  if (process.env.REDIS_URL)
+    redis.connect().catch(() => console.warn('Redis connection failed'));
 }
 
 app.use(express.json());
