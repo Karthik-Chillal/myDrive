@@ -1,3 +1,4 @@
+import ThemeToggle from '../../components/ThemeToggle';
 import Brand from '../../components/Brand';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../../zustand/store';
@@ -60,8 +61,9 @@ const UserInfo = () => {
       )}
       <main className="grid min-h-dvh grid-cols-1 text-slate-900 lg:grid-cols-2">
         <section className="flex min-w-0 flex-col px-6 py-8 sm:px-12 lg:p-14">
-          <div>
+          <div className="flex items-center justify-between">
             <Brand />
+            <ThemeToggle />
           </div>
           <form
             className="mx-auto my-auto w-full max-w-sm py-12"
@@ -130,7 +132,7 @@ const UserInfo = () => {
         </section>
         <div
           aria-hidden="true"
-          className="m-5 ml-0 hidden place-items-center rounded-3xl bg-linear-to-br from-sky-100 via-blue-100 to-indigo-200 lg:grid"
+          className="m-5 ml-0 hidden place-items-center rounded-3xl bg-linear-to-br from-sky-100 via-blue-100 to-indigo-200 dark:from-slate-950 dark:to-indigo-950 lg:grid"
         >
           <svg viewBox="0 0 500 460" className="w-4/5 max-w-xl">
             <defs>

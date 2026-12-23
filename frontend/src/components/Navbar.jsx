@@ -1,3 +1,4 @@
+import ThemeToggle from './ThemeToggle';
 import { Link } from 'react-router-dom';
 import Brand from './Brand';
 import LogoutButton from './LogoutButton';
@@ -13,7 +14,10 @@ export default function Navbar() {
         <div className="order-last w-full md:order-none md:max-w-lg md:flex-1">
           <Searchbar />
         </div>
-        <LogoutButton />
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <LogoutButton />
+        </div>
       </nav>
     </header>
   );

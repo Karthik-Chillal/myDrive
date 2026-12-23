@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      let theme;
+      try {
+        theme = localStorage.getItem('myDrive.theme');
+      } catch {
+        /* Storage unavailable */
+      }
+      document.documentElement.classList.toggle(
+        'dark',
+        theme
+          ? theme === 'dark'
+          : matchMedia('(prefers-color-scheme: dark)').matches
+      );
+    </script>
     <title>myDrive</title>
   </head>
   <body>
