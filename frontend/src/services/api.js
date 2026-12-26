@@ -32,6 +32,14 @@ function refreshToken(token) {
 
 api.interceptors.request.use((config) => {
   if (/^\/?auth\//.test(config.url)) config.baseURL = authBase;
+  // Only use the Vercel rewrite when it targets the configured API.
+  if (
+    import.meta.env.VITE_USE_AUTH_PROXY &&
+    options.baseURL.replace(/\/$/, '') === 'https://mydrive-8p7j.onrender.com' &&
+    /^\/?folders(?:\/|$)/.test(config.url)
+  ) {
+    config.baseURL = '/api';
+  }
   const token = useAuthStore.getState().token;
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;

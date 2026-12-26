@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/folders/:path*",
+      "destination": "https://mydrive-8p7j.onrender.com/folders/:path*"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
